@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Laboratorio ligero para probar flujos de login y envío de datos bajo carga.">
+  <title>Lab de Carga · Login y Envíos</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <div class="page-glow" aria-hidden="true"></div>
+
+  <main class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">LL</span>
+        <div>
+          <p class="eyebrow">Laboratorio de pruebas de carga</p>
+          <h1>Login + Envíos</h1>
+        </div>
+      </div>
+
+      <div id="session-bar" class="session" hidden>
+        <span class="session-label">Sesión</span>
+        <span id="session-email" class="session-email"></span>
+        <button id="logout-button" class="btn btn-ghost btn-small" type="button">Cerrar sesión</button>
+      </div>
+    </header>
+
+    <section id="auth-view" class="card auth-card" aria-labelledby="auth-title">
+      <div class="card-heading">
+        <p class="eyebrow">Acceso</p>
+        <h2 id="auth-title">Inicia sesión</h2>
+        <p id="auth-subtitle" class="muted">Usa un usuario creado con <code>npm run seed</code> o registra una cuenta nueva.</p>
+      </div>
+
+      <div class="segmented" role="group" aria-label="Modo de acceso">
+        <button id="tab-login" class="segment is-active" type="button" aria-pressed="true">Iniciar sesión</button>
+        <button id="tab-register" class="segment" type="button" aria-pressed="false">Crear cuenta</button>
+      </div>
+
+      <form id="auth-form" class="form" method="post" action="/api/auth/login">
+        <div class="field">
+          <label for="auth-email">Email</label>
+          <input id="auth-email" name="email" type="email" autocomplete="username" required maxlength="254" placeholder="loadtest1@example.com">
+        </div>
+
+        <div class="field">
+          <label for="auth-password">Contraseña</label>
+          <input id="auth-password" name="password" type="password" autocomplete="current-password" required minlength="8" maxlength="72" placeholder="Mínimo 8 caracteres">
+          <p id="auth-hint" class="hint" hidden>Mínimo 8 caracteres, con al menos una letra y un número.</p>
+        </div>
+
+        <p id="auth-error" class="alert alert-error" role="alert" hidden></p>
+
+        <button id="auth-submit" class="btn btn-primary btn-block" type="submit">Entrar</button>
+      </form>
+    </section>
+
+    <section id="app-view" class="workspace" hidden>
+      <section class="card form-card" aria-labelledby="submission-title">
+        <div class="card-heading">
+          <p class="eyebrow">Nuevo registro</p>
+          <h2 id="submission-title">Enviar datos</h2>
+          <p class="muted">Los campos se validan y sanitizan en el servidor antes de guardarse.</p>
+        </div>
+
+        <form id="submission-form" class="form" method="post" action="/api/submissions">
+          <div class="field">
+            <label for="full-name">Nombre completo</label>
+            <input id="full-name" name="full_name" type="text" autocomplete="name" required minlength="2" maxlength="120" placeholder="Ana María López">
+          </div>
+
+          <div class="field-row">
+            <div class="field">
+              <label for="category">Categoría</label>
+              <select id="category" name="category" required>
+                <option value="" disabled selected>Selecciona una</option>
+                <option value="general">General</option>
+                <option value="finance">Finanzas</option>
+                <option value="support">Soporte</option>
+                <option value="sales">Ventas</option>
+                <option value="other">Otros</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="amount">Monto</label>
+              <input id="amount" name="amount" type="number" required min="0.01" max="999999999.99" step="0.01" inputmode="decimal" placeholder="1250.00">
+            </div>
+          </div>
+
+          <div class="field">
+            <div class="label-row">
+              <label for="notes">Notas <span class="optional">(opcional)</span></label>
+              <span class="counter"><span id="notes-count">0</span>/1000</span>
+            </div>
+            <textarea id="notes" name="notes" rows="4" maxlength="1000" placeholder="Detalle del envío, incidencias o comentarios."></textarea>
+          </div>
+
+          <p id="submission-error" class="alert alert-error" role="alert" hidden></p>
+
+          <button id="submission-submit" class="btn btn-primary btn-block" type="submit">Enviar registro</button>
+        </form>
+      </section>
+
+      <section class="card table-card" aria-labelledby="table-title">
+        <div class="table-heading">
+          <div class="card-heading">
+            <p class="eyebrow">Actividad</p>
+            <h2 id="table-title">Últimos envíos</h2>
+            <p class="muted">Registros del usuario autenticado, del más reciente al más antiguo.</p>
+          </div>
+          <button id="refresh-button" class="btn btn-ghost btn-small" type="button">Actualizar</button>
+        </div>
+
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Tabla de envíos; desplázate horizontalmente si es necesario">
+          <table>
+            <caption class="visually-hidden">Últimos envíos del usuario autenticado</caption>
+            <thead>
+              <tr>
+                <th scope="col">Fecha</th>
+                <th scope="col">Nombre</th>
+                <th scope="col">Categoría</th>
+                <th scope="col" class="num">Monto</th>
+                <th scope="col">Estado</th>
+                <th scope="col">Notas</th>
+              </tr>
+            </thead>
+            <tbody id="submissions-body"></tbody>
+          </table>
+        </div>
+
+        <p id="table-empty" class="empty-state" hidden>Todavía no hay envíos. Crea el primero con el formulario.</p>
+        <p id="table-error" class="alert alert-error" role="alert" hidden></p>
+
+        <div class="pagination">
+          <span id="page-info" class="muted"></span>
+          <div class="pagination-actions">
+            <button id="prev-page" class="btn btn-ghost btn-small" type="button" disabled>Anterior</button>
+            <button id="next-page" class="btn btn-ghost btn-small" type="button" disabled>Siguiente</button>
+          </div>
+        </div>
+      </section>
+    </section>
+
+    <footer class="footer">
+      <span>Node.js + Express + PostgreSQL</span>
+      <span>Pruebas de carga con k6 o JMeter</span>
+    </footer>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>
