@@ -20,7 +20,7 @@ login-load-form/
 │  ├─ styles.css
 │  └─ app.js
 ├─ sql/
-│  └─ schema.sql          # Tablas users y submissions + índices
+│  └─ schema.sql          # Tablas lltf_users y lltf_submissions + índices
 ├─ src/
 │  ├─ app.js              # Express: helmet, JSON, estáticos, rutas, errores
 │  ├─ server.js           # Arranque, ping a PostgreSQL y cierre ordenado
@@ -54,7 +54,7 @@ login-load-form/
 - Una base **PostgreSQL 13+** o un proyecto de **Supabase**.
 - Opcional: **k6** o **Apache JMeter** para las pruebas de carga.
 
-> La autenticación es propia de la aplicación (tabla `users` + bcrypt + JWT). No se usa Supabase Auth.
+> La autenticación es propia de la aplicación (tabla `lltf_users` + bcrypt + JWT). No se usa Supabase Auth.
 
 ---
 
@@ -62,10 +62,12 @@ login-load-form/
 
 1. Crea un proyecto en [Supabase](https://supabase.com/).
 2. Abre **SQL Editor**, pega el contenido de [`sql/schema.sql`](sql/schema.sql) y ejecútalo.
-   - Crea `users` (`id`, `email`, `password_hash`, `role`, `created_at`).
-   - Crea `submissions` (`id` UUID, `user_id` FK, `full_name`, `category`, `amount`, `notes`, `status`, `created_at`).
+   - Crea `lltf_users` (`id`, `email`, `password_hash`, `role`, `created_at`).
+   - Crea `lltf_submissions` (`id` UUID, `user_id` FK, `full_name`, `category`, `amount`, `notes`, `status`, `created_at`).
    - Añade restricciones `CHECK` e índices para el listado por usuario.
    - `gen_random_uuid()` es nativo en PostgreSQL 13+; además la aplicación genera el UUID antes de insertar.
+   - **Todas las tablas, restricciones e índices usan el prefijo `lltf_`** (`lltf_users`, `lltf_submissions`, `lltf_users_email_unique`, `lltf_submissions_user_created_at_idx`, etc.). El script no lee, modifica ni borra tablas `users` o `submissions` de otros proyectos y puede ejecutarse en una base compartida.
+   - El prefijo `lltf_` está fijado en `sql/schema.sql` y en las consultas de `src/` y `src/seed.js`; no requiere ninguna variable de entorno adicional.
 3. Obtén la cadena de conexión en **Project Settings > Database > Connection string**:
    - **Session pooler** (puerto `5432` del host del pooler): buena opción para un servidor Node persistente.
    - **Transaction pooler** (puerto `6543`): pensada para conexiones de corta vida; también funciona con `pg` porque esta app no usa *prepared statements* con nombre.
@@ -162,7 +164,7 @@ Formato de errores:
 
 | Método | Ruta | Auth | Descripción |
 |---|---|---|---|
-| `GET` | `/api/health` | No | Estado del servidor y de la base (`200` / `503`). |
+| `GET` | `/api/health` | No | Estado del servidor, de la base y prefijo de tablas (`schema_prefix: "lltf_"`); `200` / `503`. |
 | `POST` | `/api/auth/register` | No | Registro de usuario; devuelve JWT y usuario (`201`). |
 | `POST` | `/api/auth/login` | No | Login con bcrypt; devuelve JWT y usuario (`200`). |
 | `POST` | `/api/submissions` | Bearer JWT | Crea un envío (`201 Created`). |

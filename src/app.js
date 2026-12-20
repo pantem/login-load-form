@@ -43,7 +43,12 @@ function createApp({
   app.get('/api/health', async (req, res) => {
     try {
       await pool.query('SELECT 1');
-      res.json({ status: 'ok', database: 'up', uptime_seconds: Math.round(process.uptime()) });
+      res.json({
+        status: 'ok',
+        database: 'up',
+        schema_prefix: 'lltf_',
+        uptime_seconds: Math.round(process.uptime()),
+      });
     } catch (error) {
       writeError(`${new Date().toISOString()} ERROR GET /api/health ${error && error.message ? error.message : error}`);
       res.status(503).json({ status: 'error', database: 'down' });

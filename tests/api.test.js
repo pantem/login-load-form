@@ -53,6 +53,7 @@ test('health: responde 200, consulta la base y aplica cabeceras de helmet', asyn
   assert.equal(response.status, 200);
   assert.equal(response.body.status, 'ok');
   assert.equal(response.body.database, 'up');
+  assert.equal(response.body.schema_prefix, 'lltf_');
   assert.equal(typeof response.body.uptime_seconds, 'number');
 
   assert.equal(response.headers.get('cache-control'), 'no-store');
@@ -63,6 +64,19 @@ test('health: responde 200, consulta la base y aplica cabeceras de helmet', asyn
   assert.ok(response.headers.get('cross-origin-opener-policy'));
   assert.match(response.headers.get('content-security-policy'), /default-src 'self'/);
   assert.doesNotMatch(response.headers.get('content-security-policy'), /upgrade-insecure-requests/);
+});
+
+test('schema: crea solo las tablas e índices con prefijo lltf_', async () => {
+  const tables = await ctx.db.query(
+    "SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename IN ('users', 'submissions', 'lltf_users', 'lltf_submissions') ORDER BY tablename",
+  );
+  assert.deepEqual(tables.rows.map((row) => row.tablename), ['lltf_submissions', 'lltf_users']);
+
+  const indexes = await ctx.db.query(
+    "SELECT indexname FROM pg_indexes WHERE schemaname = 'public' AND tablename IN ('lltf_users', 'lltf_submissions') ORDER BY indexname",
+  );
+  assert.ok(indexes.rows.length >= 5);
+  assert.ok(indexes.rows.every((row) => row.indexname.startsWith('lltf_')));
 });
 
 test('frontend: sirve index.html, CSS y JS sin estilos ni scripts inline', async () => {
@@ -113,7 +127,7 @@ test('registro: valida datos, normaliza email, hashea con bcrypt y rechaza dupli
   assert.equal('password_hash' in created.body.user, false);
   assert.equal(created.text.includes(password), false);
 
-  const stored = await ctx.db.query('SELECT email, password_hash, role FROM users WHERE email = $1', [mixedEmail.toLowerCase()]);
+  const stored = await ctx.db.query('SELECT email, password_hash, role FROM lltf_users WHERE email = $1', [mixedEmail.toLowerCase()]);
   assert.equal(stored.rows.length, 1);
   assert.equal(stored.rows[0].role, 'user');
   assert.notEqual(stored.rows[0].password_hash, password);
@@ -285,7 +299,7 @@ test('POST /api/submissions: inserta, sanea XSS y responde 201 con id y timestam
   assert.deepEqual(Object.keys(response.body).sort(), ['created_at', 'id', 'status']);
 
   const stored = await ctx.db.query(
-    'SELECT id, user_id, full_name, category, amount, notes, status, created_at FROM submissions WHERE id = $1',
+    'SELECT id, user_id, full_name, category, amount, notes, status, created_at FROM lltf_submissions WHERE id = $1',
     [response.body.id],
   );
   assert.equal(stored.rows.length, 1);
@@ -514,7 +528,7 @@ test('seed: crea usuarios reutilizables, es idempotente y sus credenciales sirve
   assert.deepEqual(second.map((item) => item.id), first.map((item) => item.id));
   assert.equal(logs.length, 4);
 
-  const stored = await ctx.db.query('SELECT email, role FROM users WHERE email LIKE $1 ORDER BY id', ['loadtest%@example.com']);
+  const stored = await ctx.db.query('SELECT email, role FROM lltf_users WHERE email LIKE $1 ORDER BY id', ['loadtest%@example.com']);
   assert.equal(stored.rows.length, 5);
   assert.ok(stored.rows.every((row) => row.role === 'user'));
   assert.ok(stored.rows.some((row) => row.email === 'loadtest1@example.com'));

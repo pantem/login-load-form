@@ -6,7 +6,7 @@ const { toIsoString } = require('./auth');
 const { validatePagination, validateSubmission } = require('../utils/validation');
 
 const INSERT_SUBMISSION_SQL = `
-  INSERT INTO submissions (id, user_id, full_name, category, amount, notes, status)
+  INSERT INTO lltf_submissions (id, user_id, full_name, category, amount, notes, status)
   VALUES ($1, $2, $3, $4, $5, $6, 'pending')
   RETURNING id, status, created_at
 `;
@@ -14,7 +14,7 @@ const INSERT_SUBMISSION_SQL = `
 const LIST_SUBMISSIONS_SQL = `
   SELECT id, full_name, category, amount, notes, status, created_at,
          COUNT(*) OVER() AS total
-  FROM submissions
+  FROM lltf_submissions
   WHERE user_id = $1
   ORDER BY created_at DESC, id DESC
   LIMIT $2 OFFSET $3
@@ -22,12 +22,12 @@ const LIST_SUBMISSIONS_SQL = `
 
 const COUNT_SUBMISSIONS_SQL = `
   SELECT COUNT(*) AS total
-  FROM submissions
+  FROM lltf_submissions
   WHERE user_id = $1
 `;
 
 const DELETE_USER_SUBMISSIONS_SQL = `
-  DELETE FROM submissions
+  DELETE FROM lltf_submissions
   WHERE user_id = $1
 `;
 

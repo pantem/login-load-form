@@ -27,6 +27,7 @@ async function main() {
   server.listen(config.port, () => {
     console.log(`Servidor escuchando en http://localhost:${config.port} (${config.nodeEnv})`);
     console.log(`Pool PostgreSQL: max=${config.pgPoolMax}, ssl=${config.pgSsl}`);
+    console.log('Tablas: lltf_users, lltf_submissions');
     console.log(`Limpieza de pruebas: ${config.enableTestCleanup ? 'habilitada' : 'deshabilitada'}`);
   });
 

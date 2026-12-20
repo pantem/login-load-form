@@ -7,12 +7,12 @@ const { validateLogin, validateRegistration } = require('../utils/validation');
 
 const SELECT_USER_BY_EMAIL_SQL = `
   SELECT id, email, password_hash, role, created_at
-  FROM users
+  FROM lltf_users
   WHERE email = $1
 `;
 
 const INSERT_USER_SQL = `
-  INSERT INTO users (email, password_hash, role)
+  INSERT INTO lltf_users (email, password_hash, role)
   VALUES ($1, $2, 'user')
   RETURNING id, email, role, created_at
 `;
@@ -57,7 +57,7 @@ function createAuthRouter({ pool, config }) {
       throw new HttpError(400, 'Datos inválidos.', 'VALIDATION_ERROR', errors);
     }
 
-    const existing = await pool.query('SELECT id FROM users WHERE email = $1', [value.email]);
+    const existing = await pool.query('SELECT id FROM lltf_users WHERE email = $1', [value.email]);
     if (existing.rowCount > 0) {
       throw new HttpError(409, 'El email ya está registrado.', 'EMAIL_TAKEN');
     }

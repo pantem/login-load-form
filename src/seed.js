@@ -2,7 +2,7 @@ const bcrypt = require('bcrypt');
 const { validateRegistration } = require('./utils/validation');
 
 const UPSERT_USER_SQL = `
-  INSERT INTO users (email, password_hash, role)
+  INSERT INTO lltf_users (email, password_hash, role)
   VALUES ($1, $2, 'user')
   ON CONFLICT (email) DO UPDATE
     SET password_hash = EXCLUDED.password_hash,
@@ -30,7 +30,7 @@ async function seedUsers(pool, config, { log = console.log } = {}) {
     }
   } catch (error) {
     if (error && error.code === '42P01') {
-      throw new Error('Faltan las tablas. Ejecuta primero sql/schema.sql en la base de datos (Supabase > SQL Editor).');
+      throw new Error('Faltan las tablas lltf_users/lltf_submissions. Ejecuta primero sql/schema.sql en la base de datos (Supabase > SQL Editor).');
     }
     throw error;
   }
